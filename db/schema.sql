@@ -13,12 +13,14 @@ CREATE TABLE IF NOT EXISTS counterparties (
     iban TEXT
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_counterparties_iban
+DROP INDEX IF EXISTS idx_counterparties_iban;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_counterparties_name_iban
+    ON counterparties(LOWER(name), COALESCE(iban, ''));
+
+CREATE INDEX IF NOT EXISTS idx_counterparties_iban_lookup
     ON counterparties(iban)
     WHERE iban IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_counterparties_name
-    ON counterparties(LOWER(name));
 
 CREATE TABLE IF NOT EXISTS categories (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,

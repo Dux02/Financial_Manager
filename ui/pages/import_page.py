@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from nicegui import events, ui
+from nicegui import events, run, ui
 
 from db.connection import Database
 from db.repositories.accounts import AccountRepository
@@ -45,13 +45,21 @@ def register_import_page(db: Database) -> None:
                 async def handle_upload(e: events.UploadEventArguments) -> None:
                     raw_bytes = await e.file.read()
                     importer = IMPORTERS[bank_select.value]
+                    result_banner.clear()
+                    with result_banner:
+                        with ui.row().classes("items-center gap-2 text-sm text-slate-500 p-2"):
+                            ui.spinner(size="sm")
+                            ui.label(f"Importing '{e.file.name}'...")
+
                     try:
-                        res = import_service.import_statement(
-                            importer=importer,
-                            raw_bytes=raw_bytes,
-                            filename=e.file.name,
+                        res = await run.io_bound(
+                            import_service.import_statement,
+                            importer,
+                            raw_bytes,
+                            e.file.name,
                         )
                     except Exception as exc:
+                        result_banner.clear()
                         ui.notify(f"Import failed: {exc}", type="negative")
                         return
 

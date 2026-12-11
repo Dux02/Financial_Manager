@@ -32,23 +32,20 @@ class CounterpartyRepository:
         iban_obj = IBAN(iban) if iban and iban.strip() else None
 
         with self.db.connect() as conn:
-            if iban_obj is not None:
-                row = conn.execute(
-                    "SELECT id, name, iban FROM counterparties WHERE iban = ?",
-                    (iban_obj.value,),
-                ).fetchone()
-                if row is not None:
-                    return _row_to_counterparty(row)
-            else:
-                row = conn.execute(
-                    "SELECT id, name, iban FROM counterparties WHERE iban IS NULL AND LOWER(name) = LOWER(?)",
-                    (cleaned_name,),
-                ).fetchone()
-                if row is not None:
-                    return _row_to_counterparty(row)
+            iban_val = iban_obj.value if iban_obj else None
+            row = conn.execute(
+                """
+                SELECT id, name, iban
+                FROM counterparties
+                WHERE LOWER(name) = LOWER(?) AND COALESCE(iban, '') = COALESCE(?, '')
+                """,
+                (cleaned_name, iban_val),
+            ).fetchone()
+            if row is not None:
+                return _row_to_counterparty(row)
 
             cur = conn.execute(
                 "INSERT INTO counterparties (name, iban) VALUES (?, ?)",
-                (cleaned_name, iban_obj.value if iban_obj else None),
+                (cleaned_name, iban_val),
             )
             return Counterparty(id=cur.lastrowid, name=cleaned_name, iban=iban_obj)

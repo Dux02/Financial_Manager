@@ -13,6 +13,7 @@ _REQUIRED_COLUMNS = {"IBAN/BBAN", "Volgnr", "Datum", "Bedrag"}
 _METADATA_COLUMNS = (
     "Rentedatum",
     "Saldo na trn",
+    "Naam tegenpartij",
     "Naam uiteindelijke partij",
     "Naam initiërende partij",
     "BIC tegenpartij",
@@ -104,9 +105,12 @@ class RabobankCsvImporter:
             ]
             description = " ".join(p for p in desc_parts if p).strip()
 
+            # Prefer 'Naam uiteindelijke partij' because payment processors (Mollie, Tikkie,
+            # Rabobank Betaalverzoek) put the intermediary in 'Naam tegenpartij' and the real
+            # merchant or person in 'Naam uiteindelijke partij'.
             counterparty_name = (
-                row.get("Naam tegenpartij")
-                or row.get("Naam uiteindelijke partij")
+                row.get("Naam uiteindelijke partij")
+                or row.get("Naam tegenpartij")
                 or row.get("Naam initiërende partij")
                 or description
                 or "Unknown Counterparty"
