@@ -1,1 +1,3 @@
-dataclass
+nicegui>=2.0.0
+plotly>=5.24.0
+pytest>=8.0.0
